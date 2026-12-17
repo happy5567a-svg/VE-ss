@@ -1,0 +1,255 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<!-- The connection setup steps (interface, scan tool, protocol, ECU address, connect, DVI link), from GT Scan's
+     main page (mainpage1). Shown by the main page only while a connection is being made. -->
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:fx="clr-namespace:GTScan.Behaviors"
+             xmlns:vm="clr-namespace:GTScan.ViewModels"
+             xmlns:models="clr-namespace:GTScan.Models"
+             x:Class="GTScan.Controls.ConnectionSetupView"
+             x:DataType="vm:MainViewModel">
+    <ContentView.Resources>
+        <!-- Floating Panel Border Style -->
+        <Style x:Key="FloatingPanel" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="{StaticResource CardBackground}" />
+            <Setter Property="Stroke" Value="{StaticResource CardBorder}" />
+            <Setter Property="StrokeThickness" Value="1" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+            <Setter Property="Padding" Value="14,12" />
+        </Style>
+
+        <Style x:Key="SectionHeader" TargetType="Label">
+            <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontAttributes" Value="Bold" />
+        </Style>
+
+        <Style x:Key="SectionSubHeader" TargetType="Label">
+            <Setter Property="TextColor" Value="{StaticResource TextSecondary}" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+
+        <Style TargetType="RadioButton">
+            <Setter Property="TextColor" Value="{StaticResource TextPrimary}" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="{StaticResource ElectricBlue}" />
+            <Setter Property="TextColor" Value="{DynamicResource OnAccent}" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="HeightRequest" Value="46" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+    </ContentView.Resources>
+
+                <VerticalStackLayout Spacing="10">
+
+                    <!-- Connection Interface Selection -->
+                    <Border Style="{StaticResource FloatingPanel}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="1. How is the scan tool connected?" Style="{StaticResource SectionHeader}" />
+                            <Label Text="Bluetooth, Wi-Fi or USB cable." Style="{StaticResource SectionSubHeader}" />
+
+                            <VerticalStackLayout x:Name="ConnGroup" Spacing="2"
+                                                 IsEnabled="{Binding IsIdle}"
+                                                 RadioButtonGroup.GroupName="Conn"
+                                                 RadioButtonGroup.SelectedValue="{Binding SelectedConnection}"
+                                                 BindableLayout.ItemsSource="{Binding ConnectionOptions}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ConnectionOptionViewModel">
+                                        <!-- nav33 (Blueprint v3 Connection Setup): each interface is its own card with a status pill. -->
+                                        <Border BackgroundColor="{StaticResource CardBackgroundSecondary}" Stroke="{StaticResource CardBorder}"
+                                                StrokeThickness="1" StrokeShape="RoundRectangle 12" Padding="10,4" Margin="0,3">
+                                        <Grid ColumnDefinitions="*,Auto" Padding="0,2">
+                                            <RadioButton GroupName="Conn" CheckedChanged="OnRadioCheckedChanged"
+                                                         Content="{Binding Title}"
+                                                         Value="{Binding Kind}"
+                                                         IsEnabled="{Binding IsAvailable}" />
+                                            <Border Grid.Column="1" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,2"
+                                                    BackgroundColor="{StaticResource CardBackground}" VerticalOptions="Center">
+                                            <Label Text="{Binding StatusText}"
+                                                   TextColor="{StaticResource TextSecondary}" FontSize="12" FontAttributes="Bold" VerticalOptions="Center">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding State}"
+                                                                 Value="{x:Static models:PermissionState.Granted}">
+                                                        <Setter Property="TextColor" Value="{StaticResource NeonGreen}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding State}"
+                                                                 Value="{x:Static models:PermissionState.Denied}">
+                                                        <Setter Property="TextColor" Value="{StaticResource GlowingRed}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            </Border>
+                                        </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+
+                            <Button Text="Grant Interface Permissions" Style="{StaticResource ActionButton}"
+                                    Command="{Binding GrantPermissionsCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Device Scanner -->
+                    <Border Style="{StaticResource FloatingPanel}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="2. Find your scan tool" Style="{StaticResource SectionHeader}" />
+                            <Label Text="{Binding ScanHint}" Style="{StaticResource SectionSubHeader}" />
+
+                            <Button Text="🔍 Find scan tools" Style="{StaticResource ActionButton}"
+                                    Command="{Binding ScanCommand}" />
+
+                            <!-- Found Devices List -->
+                            <VerticalStackLayout x:Name="DeviceGroup" Spacing="2" Margin="0,2,0,0"
+                                                 IsEnabled="{Binding IsIdle}"
+                                                 RadioButtonGroup.GroupName="Device"
+                                                 RadioButtonGroup.SelectedValue="{Binding SelectedDevice}"
+                                                 BindableLayout.ItemsSource="{Binding Devices}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ScanDevice">
+                                        <Border BackgroundColor="{StaticResource CardBackground}" Stroke="#323232" StrokeThickness="1" StrokeShape="RoundRectangle 6" Padding="8,4" Margin="0,2">
+                                            <RadioButton GroupName="Device" CheckedChanged="OnRadioCheckedChanged"
+                                                         Content="{Binding DisplayName}"
+                                                         Value="{Binding .}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- Vehicle Bus Protocol Selection (Settings → Advanced connection options only) -->
+                    <Border x:Name="ProtoPanel" Style="{StaticResource FloatingPanel}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="3. Vehicle Bus Protocol" Style="{StaticResource SectionHeader}" />
+                            <Label Text="Select protocol supported by target vehicle bus." Style="{StaticResource SectionSubHeader}" />
+
+                            <VerticalStackLayout x:Name="ProtoGroup" Spacing="2"
+                                                 IsEnabled="{Binding IsIdle}"
+                                                 RadioButtonGroup.GroupName="Proto"
+                                                 RadioButtonGroup.SelectedValue="{Binding SelectedProtocol}"
+                                                 BindableLayout.ItemsSource="{Binding ProtocolOptions}">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ProtocolOption">
+                                        <RadioButton GroupName="Proto" CheckedChanged="OnRadioCheckedChanged"
+                                                     Content="{Binding Title}"
+                                                     Value="{Binding Protocol}" />
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- ECU Addressing Card (Settings → Advanced connection options only) -->
+                    <ContentView x:Name="EcuWrap">
+                    <Border Style="{StaticResource FloatingPanel}" IsVisible="{Binding IsEcuVisible}">
+                        <VerticalStackLayout Spacing="6">
+                            <Label Text="ECU Address &amp; Filter Settings" Style="{StaticResource SectionHeader}" />
+                            <Label Text="{Binding EcuHint}" Style="{StaticResource SectionSubHeader}" />
+
+                            <VerticalStackLayout IsEnabled="{Binding IsIdle}" Spacing="6">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                        <Label Text="{Binding RequestIdLabel}" Style="{StaticResource SectionSubHeader}" />
+                                        <Entry Text="{Binding RequestIdText}" Placeholder="0x7E0" BackgroundColor="{DynamicResource AppBackground}" TextColor="White" HeightRequest="38" FontSize="13" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                        <Label Text="{Binding ResponseIdLabel}" Style="{StaticResource SectionSubHeader}" />
+                                        <Entry Text="{Binding ResponseIdText}" Placeholder="0x7E8" BackgroundColor="{DynamicResource AppBackground}" TextColor="White" HeightRequest="38" FontSize="13" />
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                                        <Label Text="Filter Mask" Style="{StaticResource SectionSubHeader}" />
+                                        <Entry Text="{Binding MaskText}" Placeholder="0x7FF" BackgroundColor="{DynamicResource AppBackground}" TextColor="White" HeightRequest="38" FontSize="13" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                        <Label Text="Detect Bytes (Hex)" Style="{StaticResource SectionSubHeader}" />
+                                        <Entry Text="{Binding DetectBytesText}" Placeholder="1A 90" BackgroundColor="{DynamicResource AppBackground}" TextColor="White" HeightRequest="38" FontSize="13" />
+                                    </VerticalStackLayout>
+                                </Grid>
+
+                                <HorizontalStackLayout IsVisible="{Binding IsExtendedVisible}" Spacing="6">
+                                    <CheckBox IsChecked="{Binding IsExtended}" Color="{StaticResource ElectricBlue}" VerticalOptions="Center" />
+                                    <Label Text="29-bit (Extended) CAN Identifiers" TextColor="{StaticResource TextPrimary}" FontSize="12" VerticalOptions="Center" />
+                                </HorizontalStackLayout>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+                    </ContentView>
+
+                    <!-- Connect Button -->
+                    <Border Style="{StaticResource FloatingPanel}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="3. Connect" Style="{StaticResource SectionHeader}" />
+                            <Label Text="{Binding Summary}" Style="{StaticResource SectionSubHeader}" />
+
+                            <Button Text="▶ CONNECT &amp; SCAN VEHICLE"
+                                    fx:Fx.GlowColor="#00E5FF" fx:Fx.GlowPulse="True"
+                                    Style="{StaticResource ActionButton}"
+                                    BackgroundColor="{StaticResource CyanAccent}"
+                                    TextColor="#002024"
+                                    Command="{Binding ConnectCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+
+                    <!-- DVI link: for a DVI-only link (Wi-Fi / BLE byte mode). Part of the setup, so it
+                         also shows only while connecting. -->
+                    <Border x:Name="DviPanel" Style="{StaticResource FloatingPanel}" Stroke="#2563EB" StrokeThickness="1.5">
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                                <VerticalStackLayout Spacing="2">
+                                    <Label Text="DVI link" Style="{StaticResource SectionHeader}" />
+                                    <Label Text="Seed / key: open a module, Security tab" Style="{StaticResource SectionSubHeader}" />
+                                </VerticalStackLayout>
+                            </Grid>
+
+                            <!-- DVI-only controls: hidden while the main connection is up, since the
+                                 module cards then use the main link and a second link would fight it. -->
+                            <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowDviLinkControls}">
+                                <Picker Title="DVI link"
+                                        ItemsSource="{Binding DviLinkOptions}"
+                                        SelectedIndex="{Binding SelectedDviLinkIndex}"
+                                        IsEnabled="{Binding IsDviConnected, Converter={StaticResource InvertedBoolConverter}}"
+                                        TextColor="White" TitleColor="#94A3B8" BackgroundColor="{StaticResource CardBackground}" FontSize="12" />
+
+                                <!-- Wi-Fi DVI: the OBDX's own access point address. -->
+                                <Grid ColumnDefinitions="*,90" ColumnSpacing="6" IsVisible="{Binding IsDviWifi}">
+                                    <Entry Grid.Column="0" Text="{Binding DviIpAddress}" Placeholder="192.168.4.1" Keyboard="Url"
+                                           IsEnabled="{Binding IsDviConnected, Converter={StaticResource InvertedBoolConverter}}"
+                                           BackgroundColor="{DynamicResource AppBackground}" TextColor="White" HeightRequest="38" FontSize="12" />
+                                    <Entry Grid.Column="1" Text="{Binding DviPortText}" Placeholder="23" Keyboard="Numeric"
+                                           IsEnabled="{Binding IsDviConnected, Converter={StaticResource InvertedBoolConverter}}"
+                                           BackgroundColor="{DynamicResource AppBackground}" TextColor="White" HeightRequest="38" FontSize="12" />
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
+                                    <Button Grid.Column="0"
+                                            Text="{Binding IsDviConnected, Converter={StaticResource BoolToStringConverter}, ConverterParameter='Disconnect DVI:Connect DVI 🔌'}"
+                                            Command="{Binding ToggleDviConnectionCommand}"
+                                            BackgroundColor="{Binding IsDviConnected, Converter={StaticResource BoolToColorConverter}, ConverterParameter='#C0392B:#2563EB'}"
+                                            TextColor="White" FontSize="11" FontAttributes="Bold" HeightRequest="38" Padding="10,0" CornerRadius="6" />
+
+                                    <Button Grid.Column="1"
+                                            Text="SWCAN (33k)"
+                                            Command="{Binding SetDviGmlanBusCommand}"
+                                            BackgroundColor="{StaticResource CardBackground}" TextColor="{DynamicResource PurpleAccent}" FontSize="10" FontAttributes="Bold" HeightRequest="38" Padding="8,0" CornerRadius="6" />
+
+                                    <Button Grid.Column="2"
+                                            Text="HS-CAN (500k)"
+                                            Command="{Binding SetDviHsCanBusCommand}"
+                                            BackgroundColor="{StaticResource CardBackground}" TextColor="{DynamicResource CyanAccent}" FontSize="10" FontAttributes="Bold" HeightRequest="38" Padding="8,0" CornerRadius="6" />
+                                </Grid>
+
+                                <Label Text="{Binding DviStatusText}" FontSize="11" TextColor="{DynamicResource ElectricBlue}" FontAttributes="Italic" Margin="2,0" />
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
+
+                </VerticalStackLayout>
+</ContentView>
